@@ -1,0 +1,146 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,graphicx,booktabs,caption,placeins}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{../results/}}
+\input{numbers}
+
+\title{\textbf{The Best of 1,000 Useless Signals}\\[4pt]
+\large How good can a trading strategy look by luck alone?}
+\author{Benjamin Pham}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent I test 1,000 trading signals that are random numbers, so none of them can predict anything. Backtested on 20 large U.S. stocks from 2003 to 2012, the best one has a Sharpe ratio of \BestDiscovery. Judged alone, it looks significant ($p = \BestPAlone$). Once the other 999 attempts are counted, a result this good is almost certain to appear by chance ($p = \BestPAfterSearch$). Over the next ten years its Sharpe ratio is $\BestHoldout$. Repeating the whole search 200 times gives an average best Sharpe of about 1, close to what a standard formula predicts. A backtest can't be judged without knowing how many ideas were tried before it.
+\end{abstract}
+
+\section{The question}
+
+Suppose someone shows you a strategy with a Sharpe ratio of 0.84 over ten years. Is it good? It depends on something the backtest doesn't show: how many other strategies they tried first. If they tested one idea, it is decent evidence. If they tested 1,000 and kept the best, it may mean nothing.
+
+This is called \emph{multiple testing} or \emph{selection bias}. It is well known in finance. White (2000) proposed a test for it, Harvey, Liu and Zhu (2016) argue that a newly discovered factor should need a $t$-statistic above 3.0 instead of the usual 2.0, and Bailey and L\'opez de Prado (2014) adjust the Sharpe ratio for the number of trials. This paper adds no new theory. It measures the effect on real stock returns with signals that are useless by construction, so the right answer is known in advance.
+
+\section{Data and method}
+
+\textbf{Data.} Adjusted daily prices for 20 large U.S. stocks from January 1990 to December 2022, from the open-source \texttt{skfolio} package, turned into monthly returns.
+
+\textbf{Signals.} Each signal gives every stock a new random score each month. Scores are drawn without looking at prices.
+
+\textbf{Portfolio.} Each month, buy the 5 stocks with the highest scores and short the 5 with the lowest, equally weighted. The long side totals $+1$ and the short side $-1$. Results are before trading costs unless stated.
+
+\textbf{Periods.} The winner is chosen on 2003--2012 (\DiscoveryMonths\ months) and then tested on 2013--2022 (\HoldoutMonths\ months), which play no part in choosing it.
+
+\textbf{Measuring performance.} The yearly Sharpe ratio is the average monthly return divided by its standard deviation, times $\sqrt{12}$. Over $T$ years, the $t$-statistic is roughly the Sharpe ratio times $\sqrt{T}$, so a signal with no skill has a Sharpe ratio centered on zero with a standard error of about $1/\sqrt{T}$ (Lo, 2002). For ten years that is \TheorySd.
+
+\textbf{How good should the best one look?} For $N$ independent signals with no skill, Bailey and L\'opez de Prado (2014) approximate the expected best Sharpe ratio as
+\begin{equation}
+\mathrm{E}[\text{best}] \approx \frac{1}{\sqrt{T}}\left[(1-\gamma)\,\Phi^{-1}\!\left(1-\tfrac{1}{N}\right)+\gamma\,\Phi^{-1}\!\left(1-\tfrac{1}{Ne}\right)\right],
+\end{equation}
+where $\Phi^{-1}$ is the inverse normal distribution and $\gamma\approx0.577$. The formula says luck grows with the number of attempts and shrinks with more data.
+
+\textbf{Correcting the $p$-value.} If one useless signal has probability $p$ of looking this good, the best of $N$ independent ones does so with probability $1-(1-p)^N$.
+
+The random seed was fixed at 0 before I saw any results, and I did not change it.
+
+\section{Results}
+
+\subsection{The winner looks real, then fails}
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=.82\textwidth]{fig1_histogram}
+\caption{Sharpe ratios of 1,000 random signals, 2003--2012, before costs.}
+\end{figure}
+
+The 1,000 Sharpe ratios are centered on zero with a standard deviation of \SdSharpe, close to the predicted \TheorySd\ (Figure 1). \NSignificant\ of them pass a one-sided 5\% significance test, about the 50 expected by chance.
+
+The best has a Sharpe ratio of \BestDiscovery\ and a $t$-statistic of \BestT. On its own that gives $p=\BestPAlone$. After correcting for 1,000 attempts, it is $p=\BestPAfterSearch$.
+
+In the next ten years, the winner's Sharpe ratio is $\BestHoldout$ (Table 1, Figure 2). The top 10 signals together average \TopOneZeroDiscovery\ in the first period and \TopOneZeroHoldout\ in the second, and \TopOneZeroHoldoutNegative\ of the 10 lose money. Across all 1,000 signals, the correlation between the two periods is $\Correlation$: past performance says nothing about future performance here, as it should.
+
+\begin{table}[!htb]
+\centering
+\caption{Sharpe ratios before and after the winner is chosen, before costs.}
+\begin{tabular}{lrr}
+\toprule
+ & 2003--2012 (chosen here) & 2013--2022 (new data)\\
+\midrule
+Best random signal & \BestDiscovery & $\BestHoldout$\\
+Average of the top 10 & \TopOneZeroDiscovery & \TopOneZeroHoldout\\
+12--1 momentum (not random) & \MomentumDiscovery & \MomentumHoldout\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=.8\textwidth]{fig2_holdout}
+\caption{Each dot is one random signal. The ten best in the first period (orange) scatter around zero in the second.}
+\end{figure}
+
+\subsection{More attempts and less data both make luck look better}
+
+One search could be unusual, so I repeated the whole thing 200 times with new random signals. Table 2 and Figure 3 show the best Sharpe ratio found each time. With ten years of data, it averages about 0.5 after 10 attempts and about 1 after 1,000. With only three years, 1,000 attempts produce a best Sharpe ratio near 2. The formula tracks the simulation closely.
+
+My original search was on the unlucky side: its best of \BestDiscovery\ is below the typical result. Picking a different seed would have given a more dramatic headline, but searching for a better seed would be the same mistake this paper is about.
+
+In 95\% of the repeated searches, the best useless signal scored below \LuckBar. That is a sensible bar for anyone who has tried 1,000 independent ideas on ten years of similar data.
+
+\begin{table}[!htb]
+\centering
+\caption{Best Sharpe ratio found, over 200 repeated searches, before costs.}
+\begin{tabular}{rrcr}
+\toprule
+Signals tried (10 years) & Average best & 5\%--95\% range & Formula\\
+\midrule
+\CountRows
+\midrule
+Years of data (1,000 signals) & & & \\
+\midrule
+\YearRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=.92\textwidth]{fig3_best_sharpe}
+\caption{Best Sharpe ratio by number of signals tried (2003--2012) and by years of data (periods ending in 2022).}
+\end{figure}
+
+\subsection{Trading costs}
+
+Random signals trade a lot: about \MonthlyTraded\ dollars a month for each dollar on the long side. At 10 basis points per dollar traded, costs take \YearlyCostPct\% a year. The average Sharpe ratio falls to $\MeanNet$, but the best is still \BestNet. Costs make luck smaller. They don't remove it.
+
+\subsection{A real idea on the same test}
+
+Finally, I ran one well-known signal: 12--1 momentum, which ranks stocks on the past year's return and skips the latest month (Jegadeesh and Titman, 1993). It scores \MomentumDiscovery\ in 2003--2012, better than \MomentumBeatsPct\% of the random signals but short of the \BarOneIdea\ needed to beat 95\% of them. In 2013--2022 it scores \MomentumHoldout. So on these 20 stocks, I can't tell momentum apart from luck. That doesn't show momentum is useless. Twenty stocks and ten years are too little data to detect a modest effect.
+
+\FloatBarrier
+\section{Limitations}
+
+\begin{itemize}\setlength\itemsep{2pt}
+\item \textbf{Few stocks, chosen with hindsight.} All 20 companies survived to 2022, and the data provider describes the dataset as an example, not authoritative prices. This matters most for the momentum result. Random signals are affected less, because on average they buy and short each stock equally often.
+\item \textbf{Independent signals.} Real researchers test variations of similar ideas. Those overlap, so 1,000 related attempts count as fewer than 1,000 independent ones and the bar would be lower.
+\item \textbf{Simple costs.} I leave out borrowing fees for shorts and the price impact of large trades.
+\item \textbf{Approximate statistics.} The $p$-values assume roughly normal, independent monthly returns.
+\end{itemize}
+
+\section{Conclusion}
+
+A Sharpe ratio near 1 over ten years sounds like skill, but it is about what you should expect from the best of 1,000 random guesses. Three habits help: count every idea you try, raise the bar as that count grows, and keep some data untouched until the end. The last one is the simplest, and here it exposed the winner right away.
+
+\section*{Code}
+All code, tests and results are in the project repository. \texttt{python run.py} regenerates every number, table and figure. This is a student project, not investment advice.
+
+\section*{References}
+\begin{description}\setlength\itemsep{2pt}\small
+\item Bailey, D. H. and L\'opez de Prado, M. (2014). The Deflated Sharpe Ratio: Correcting for Selection Bias, Backtest Overfitting, and Non-Normality. \emph{Journal of Portfolio Management}, 40(5), 94--107.
+\item Harvey, C. R., Liu, Y. and Zhu, H. (2016). \ldots and the Cross-Section of Expected Returns. \emph{Review of Financial Studies}, 29(1), 5--68.
+\item Jegadeesh, N. and Titman, S. (1993). Returns to Buying Winners and Selling Losers: Implications for Stock Market Efficiency. \emph{Journal of Finance}, 48(1), 65--91.
+\item Lo, A. W. (2002). The Statistics of Sharpe Ratios. \emph{Financial Analysts Journal}, 58(4), 36--52.
+\item White, H. (2000). A Reality Check for Data Snooping. \emph{Econometrica}, 68(5), 1097--1126.
+\end{description}
+\end{document}
